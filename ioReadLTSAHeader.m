@@ -8,44 +8,34 @@ function hdr = ioReadLTSAHeader(Filename)
 
 fid = fopen(Filename,'r');      % open input ltsa file
 if fid == -1
-  error('Unable to open %s', Filename);
+    error('Unable to open %s', Filename);
 end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%
 %
-% LTSA Header - 
+% LTSA Header -
 %
 type = fread(fid,4,'char');                    % 4 bytes - file ID type
 
 global PARAMS
 % hdr = init_ltsaparams(PARAMS);
 
+hdr.ltsa.ver = fread(fid,1,'uint8');           % 1 byte - version number
+ver = ioVersionInfoLTSA(hdr.ltsa.ver);  % Retrieve LTSA version
+
 % Populate base directory and LTSA filename
 [hdr.ltsa.inpath, fname, ext] = fileparts(Filename);
 hdr.ltsa.infile = [fname, ext];
 
-hdr.ltsa.ver = fread(fid,1,'uint8');           % 1 byte - version number
-ver = ioVersionInfoLTSA(hdr.ltsa.ver);  % Retrieve LTSA version
-
+% LTSA Header - 64 bytes
 spare = fread(fid,3,'char');                   % 3 bytes - spare
-
 hdr.ltsa.dirStartLoc = fread(fid,1,'uint32');           % 4 bytes - directory start location [bytes]
 hdr.ltsa.dataStartLoc = fread(fid,1,'uint32');          % 4 bytes - data start location [bytes]
 hdr.ltsa.tave = fread(fid,1,'float32');     % 4 bytes - time bin average for spectra [seconds]
 hdr.ltsa.dfreq = fread(fid,1,'float32');    % 4 bytes - frequency bin size [Hz]
 hdr.ltsa.fs = fread(fid,1,'uint32');        % 4 bytes - sample rate [Hz]
 hdr.ltsa.nfft = fread(fid,1,'uint32');      % 4 bytes - number of samples per fft
-hdr.ltsa.nrftot = fread(fid,1,'uint16');    % 2 bytes - total number of raw files from all xwavs
-hdr.ltsa.nxwav = fread(fid,1,'uint16');     % 2 bytes - total number of xwavs files used
-hdr.ltsa.nch = fread(fid,1,'uint8');        % 1 byte - number channels
-hdr.ltsa.ch = fread(fid, 1, 'uint8');       % 1 byte - channel LTSA'd
-% 36 bytes used, up to here
 
-hdr.ltsa.nrftot = fread(fid,1,'uint16');    % 2 bytes - total number of raw files from all xwavs
-hdr.ltsa.nxwav = fread(fid,1,'uint16');     % 2 bytes - total number of xwavs files used
-hdr.ltsa.nch = fread(fid,1,'uint8');        % 1 byte - number channels
-hdr.ltsa.ch = fread(fid, 1, 'uint8');       % 1 byte - channel LTSA'd
-% 36 bytes used, up to here
 
 if hdr.ltsa.ver == 1 || hdr.ltsa.ver == 2
     hdr.ltsa.nrftot = fread(fid,1,'uint16');    % 2 bytes - total number of raw files from all xwavs
@@ -61,7 +51,7 @@ hdr.ltsa.nxwav = fread(fid,1,'uint16');     % 2 bytes - total number of xwavs fi
 hdr.ltsa.ch = fread(fid,1,'uint8');         % 1 byte - channel number ltsa'ed
 % fseek(fid,sk,0);                  % 1 bytes x 27 = 27 bytes - 0 padding / spare
 % 64 bytes used - up to here
-       
+
 fseek(fid, ver.dir_start_posn, 'bof');     % Seek to start of directory entries
 
 
@@ -181,4 +171,3 @@ hdr.ltsa.fimax = hdr.ltsa.nf;
 % frequency bins
 hdr.ltsa.freq = [0:hdr.ltsa.dfreq:hdr.ltsa.fmax];
 hdr.ltsa.f = hdr.ltsa.freq;
-
